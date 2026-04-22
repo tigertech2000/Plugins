@@ -1,16 +1,16 @@
-﻿using Microsoft.Xrm.Sdk;
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Linq;
-using System.ServiceModel;
 using System.Text;
 using System.Threading.Tasks;
+using Microsoft.Xrm.Sdk;
+using System.ServiceModel;
 
 namespace MyPlugins
 {
     public class TaskCreate : IPlugin
     {
+
         public void Execute(IServiceProvider serviceProvider)
         {
             // Extract the tracing service for use in debugging sandboxed plug-ins.  
@@ -29,18 +29,7 @@ namespace MyPlugins
                 (IOrganizationServiceFactory)serviceProvider.GetService(typeof(IOrganizationServiceFactory));
             IOrganizationService service = serviceFactory.CreateOrganizationService(context.UserId);
 
-            /* 
-
-           
-                *** Imporsanation**
-            for the delgated user
-
-            IOrganizationService adminservice = serviceFactory.CreateOrganizationService(new Guid(""));
-
-
-            */
-
-
+            // IOrganizationService adminservice = serviceFactory.CreateOrganizationService(new Guid(""));
 
             // The InputParameters collection contains all the data passed in the message request.  
             if (context.InputParameters.Contains("Target") &&
@@ -49,45 +38,36 @@ namespace MyPlugins
                 // Obtain the target entity from the input parameters.  
                 Entity contact = (Entity)context.InputParameters["Target"];
 
-
-
-
+             
                 try
                 {
+
+                  //string key = context.SharedVariables["key1"].ToString();
+
                     // Plug-in business logic goes here.  
-                    // Read form attribute values 
-                    /* 
-
-                   Shared variable, which we are using from Hello world plugin
-
-                       string key = context.SharedVariables["key1"].ToString(); 
-
-                 */
 
                     Entity taskRecord = new Entity("task");
 
-                        // Single line of text 
-                    taskRecord.Attributes.Add("subject", "follow up");
-                    taskRecord.Attributes.Add("description", "please follow up on task");
+                    // Single line of text
+                    taskRecord.Attributes.Add("subject", "Follow up");
+                    taskRecord.Attributes.Add("description", "Please follow up with contact.");
 
-                    //date 
+                    // Date
                     taskRecord.Attributes.Add("scheduledend", DateTime.Now.AddDays(2));
 
-                    // Priority (Option set)
-                    taskRecord.Attributes.Add("prioritycode", new OptionSetValue (2));
+                    // Option set value as "High"
+                    taskRecord.Attributes.Add("prioritycode", new OptionSetValue(2));
 
-                    //Parent record lookup attribute
-                    // taskRecord.Attributes.Add("regardingobjectid", new EntityReference("contact" ,contact.Id));
-                    // taskRecord.Attributes.Add("regardingobjectid", contact.ToEntityReference());
-                    if (contact.Id != Guid.Empty)
-                    {
-                        taskRecord["regardingobjectid"] = contact.ToEntityReference();
-                    }
+                    // Parent record or Look up
+                    // taskRecord.Attributes.Add("regardingobjectid", new EntityReference("contact", contact.Id));
 
-
+                    taskRecord.Attributes.Add("regardingobjectid", contact.ToEntityReference());
 
                     Guid taskGuid = service.Create(taskRecord);
 
+
+                    
+                    tracingService.Trace("task created with Guid {0}", taskGuid.ToString());
                 }
 
                 catch (FaultException<OrganizationServiceFault> ex)
