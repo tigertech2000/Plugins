@@ -1,0 +1,36 @@
+/*h1{
+    color: rgb(18, 18, 19);
+    background-color: rgb(143, 143, 141);
+}
+body{
+    background-color: rgb(234, 239, 242);
+}
+.Header{
+
+    background-color: yellow;
+}
+
+button{
+    background-color: black;
+    color: white;
+}
+div{
+
+    background-color: brown;
+}
+
+p{
+
+    background-color: red;
+}
+*/
+.dark{
+
+    background-color: black;
+    color: white;
+}
+.light{
+
+    background-color: white;
+    color: black;
+}
