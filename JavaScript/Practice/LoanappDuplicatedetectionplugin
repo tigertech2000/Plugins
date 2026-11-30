@@ -1,0 +1,77 @@
+
+using System;
+using Microsoft.Xrm.Sdk;
+using Microsoft.Xrm.Sdk.Query;
+
+namespace EasyFinancePlugin
+{
+    public class PreventDuplicateLoanApplication : IPlugin
+    {
+        public void Execute(IServiceProvider serviceProvider)
+        {
+            // STEP 1: Get Plugin Execution Context
+            IPluginExecutionContext context =
+                (IPluginExecutionContext)serviceProvider.GetService(
+                    typeof(IPluginExecutionContext));
+
+            // STEP 2: Check Create message
+            if (context.MessageName != "Create")
+                return;
+
+            // STEP 3: Get Target Entity
+            if (!context.InputParameters.Contains("Target") ||
+                !(context.InputParameters["Target"] is Entity target))
+                return;
+
+            // STEP 4: Get Applicant lookup
+            EntityReference applicant =
+                target.GetAttributeValue<EntityReference>("ef_applicant");
+
+            if (applicant == null)
+                return;
+
+            // STEP 5: Get Organization Service
+            IOrganizationServiceFactory serviceFactory =
+                (IOrganizationServiceFactory)serviceProvider.GetService(
+                    typeof(IOrganizationServiceFactory));
+
+            IOrganizationService service =
+                serviceFactory.CreateOrganizationService(context.UserId);
+
+            // STEP 6: Create Query
+            QueryExpression query =
+                new QueryExpression("ef_loanapplication");
+
+            query.ColumnSet = new ColumnSet(false);
+            query.TopCount = 1;
+
+            // Same Applicant
+            query.Criteria.AddCondition(
+                "ef_applicant",
+                ConditionOperator.Equal,
+                applicant.Id);
+
+            // Existing status: Draft or Submitted
+            query.Criteria.AddCondition(
+                "statuscode",
+                ConditionOperator.In,
+                1,
+                122090001);
+
+            // STEP 7: Execute Query
+            EntityCollection existingApplications =
+                service.RetrieveMultiple(query);
+
+            // STEP 8: Prevent duplicate application
+            if (existingApplications.Entities.Count > 0)
+            {
+                throw new InvalidPluginExecutionException(
+                    "This applicant already has a Loan Application " +
+                    "in Draft or Submitted status. " +
+                    "Please wait until the existing application " +
+                    "is Approved or Rejected before applying again."
+                );
+            }
+        }
+    }
+}
